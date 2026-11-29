@@ -22,7 +22,14 @@ and so on. Nothing needs to be set up in Home Assistant besides the MQTT integra
 
 Every field of the Bluetooth Blood Pressure Measurement characteristic (0x2A35) gets an
 entity, whether or not the monitor reports it. A field the monitor leaves out shows as
-unknown, and a different monitor with more fields fits the same scheme.
+unknown, and a different monitor with more fields fits the same scheme. Fields a driver
+knows its device never sends (the status flags of the visomat, for example) start disabled;
+enable them in Home Assistant if you want them anyway. Home Assistant applies this only when
+it first creates an entity.
+
+Home Assistant has no category for health data. A label such as "Health" on these entities
+(and on sleep or heart rate sensors from other integrations) groups them for filtering and
+dashboards.
 
 | Entity | Payload field | 0x2A35 | LOINC |
 |:---|:---|:---|:---|

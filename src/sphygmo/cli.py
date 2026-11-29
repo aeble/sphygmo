@@ -59,11 +59,15 @@ def main() -> None:
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("bleak").setLevel(logging.WARNING)
 
+    drivers = [Transtek7809(
+        bind_id=bytes.fromhex(a.transtek_bind_id),
+        password=bytes.fromhex(a.transtek_password) if a.transtek_password else None,
+    ), BluetoothBPS()]
     sink = JsonlSink(a.jsonl)
     mqtt = None
     if a.mqtt:
         from .sinks.mqtt import MqttSink
-        mqtt = MqttSink(a.mqtt)
+        mqtt = MqttSink(a.mqtt, {d.name: d.reports for d in drivers})
 
     async def emit(m: Measurement) -> None:
         await sink.write(m)
@@ -74,10 +78,6 @@ def main() -> None:
                 log.exception("MQTT publish failed; the reading is in the file")
         print(f"{m.measured_at}  user {m.user}  {m.systolic}/{m.diastolic} {m.unit}  pulse {m.pulse}", flush=True)
 
-    drivers = [Transtek7809(
-        bind_id=bytes.fromhex(a.transtek_bind_id),
-        password=bytes.fromhex(a.transtek_password) if a.transtek_password else None,
-    ), BluetoothBPS()]
     try:
         asyncio.run(listen(drivers, emit, TrustStore(a.devices), a.pair))
     except KeyboardInterrupt:

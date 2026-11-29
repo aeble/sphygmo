@@ -71,6 +71,7 @@ def parse_measurement(data: bytes, received_at: datetime, device_id: str | None 
 
 class Transtek7809(Driver):
     name = "transtek_7809"
+    reports = frozenset({"systolic", "diastolic", "mean_arterial", "pulse", "measured_at"})
 
     def __init__(self, bind_id: bytes = bytes.fromhex("ff000001"), password: bytes | None = None,
                  clock: Callable[[], datetime] = datetime.now):

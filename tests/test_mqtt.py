@@ -67,3 +67,22 @@ def test_announces_once_then_publishes_state():
 def test_rejects_bad_urls(url):
     with pytest.raises(ValueError):
         MqttSink(url, client=FakeClient())
+
+
+def test_fields_a_driver_never_reports_start_disabled():
+    reports = frozenset({"systolic", "diastolic", "mean_arterial", "pulse", "measured_at"})
+    c = discovery(reading(), reports)[1]["components"]
+    assert [k for k, v in c.items() if v.get("enabled_by_default") is False] == list(STATUS_FLAGS)
+    assert not any("enabled_by_default" in v for v in discovery(reading())[1]["components"].values())
+
+
+def test_unit_follows_the_device():
+    c = discovery(reading(unit="kPa"))[1]["components"]
+    assert c["systolic"]["unit_of_measurement"] == "kPa" and c["pulse"]["unit_of_measurement"] == "bpm"
+
+
+def test_sink_looks_up_the_driver():
+    client = FakeClient()
+    sink = MqttSink("mqtt://broker", {"bluetooth_bps": frozenset({"systolic"})}, client=client)
+    asyncio.run(sink.write(reading()))
+    assert client.sent[0][1]["components"]["pulse"]["enabled_by_default"] is False

@@ -20,6 +20,9 @@ class Refused(Exception):
 
 class Driver(ABC):
     name: str
+    # Measurement fields and status flags the device can report at all; None if any of them
+    # may turn up. Sinks may hide the others.
+    reports: frozenset[str] | None = None
 
     @abstractmethod
     def matches(self, device: BLEDevice, adv: AdvertisementData) -> bool:

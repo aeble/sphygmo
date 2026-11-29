@@ -56,14 +56,15 @@ def payload(m: Measurement) -> dict:
     return d
 
 
-def discovery(m: Measurement) -> tuple[str, dict]:
+def discovery(m: Measurement, reports: frozenset[str] | None = None) -> tuple[str, dict]:
+    """Fields outside `reports` exist but start disabled; the user can enable them."""
     node = node_id(m)
     user = f"user {m.user}" if m.user else "no user"
     components: dict = {}
     for key, (name, unit) in SENSORS.items():
         components[key] = {
             "platform": "sensor", "name": name, "unique_id": f"{node}_{key}",
-            "unit_of_measurement": unit, "state_class": "measurement",
+            "unit_of_measurement": m.unit if unit == "mmHg" else unit, "state_class": "measurement",
             # Two equal readings in a row are still two readings
             "force_update": True,
             "value_template": f"{{{{ value_json.{key} }}}}",
@@ -78,6 +79,10 @@ def discovery(m: Measurement) -> tuple[str, dict]:
             "device_class": "problem", "payload_on": "True", "payload_off": "False",
             "value_template": f"{{{{ value_json.status.{key} }}}}",
         }
+    if reports is not None:
+        for key, component in components.items():
+            if key not in reports:
+                component["enabled_by_default"] = False
     config = {
         "device": {"identifiers": [node], "name": f"Blood pressure ({user})", "model": m.driver,
                    "serial_number": m.device_id},
@@ -93,7 +98,7 @@ class MqttSink:
     """Best effort: the JSONL file is the record. The client reconnects on its own and
     queues messages while the broker is away."""
 
-    def __init__(self, url: str, client=None):
+    def __init__(self, url: str, reports: dict[str, frozenset[str] | None] | None = None, client=None):
         u = urlsplit(url)
         if u.scheme not in ("mqtt", "mqtts") or not u.hostname:
             raise ValueError(f"expected mqtt://[user@]host[:port] or mqtts://..., got {url!r}")
@@ -107,6 +112,7 @@ class MqttSink:
             client.connect_async(u.hostname, u.port or (8883 if u.scheme == "mqtts" else 1883))
             client.loop_start()
         self.client = client
+        self.reports = reports or {}
         self.announced: set[str] = set()
 
     def _publish(self, topic: str, data: dict) -> None:
@@ -115,6 +121,6 @@ class MqttSink:
     async def write(self, m: Measurement) -> None:
         node = node_id(m)
         if node not in self.announced:
-            self._publish(*discovery(m))
+            self._publish(*discovery(m, self.reports.get(m.driver)))
             self.announced.add(node)
         self._publish(state_topic(m), payload(m))
