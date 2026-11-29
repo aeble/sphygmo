@@ -69,7 +69,8 @@ are remembered in `~/.config/sphygmo/devices.json`; run without `--pair` afterwa
 that are not paired get no response and their readings are ignored.
 
 On macOS the terminal needs Bluetooth permission (System Settings, Privacy & Security,
-Bluetooth).
+Bluetooth). [docs/macos.md](https://github.com/aeble/sphygmo/blob/main/docs/macos.md) also covers
+running sphygmo as a background service.
 
 ## Security
 
