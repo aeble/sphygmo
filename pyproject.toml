@@ -28,6 +28,7 @@ Homepage = "https://github.com/aeble/sphygmo"
 Issues = "https://github.com/aeble/sphygmo/issues"
 
 [project.optional-dependencies]
+mqtt = ["paho-mqtt>=2.1"]
 test = ["pytest"]
 
 [project.scripts]

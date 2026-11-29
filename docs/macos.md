@@ -56,6 +56,10 @@ PLIST
 `uv tool install sphygmo`. To run a checkout instead, put the path to its
 `.venv/bin/sphygmo` there and run `uv sync` in the checkout first. Pair your device in a
 terminal with `sphygmo --pair` before you load the agent; the agent runs without `--pair`.
+For Home Assistant, add `--mqtt` and its URL as two more `<string>` lines under
+`ProgramArguments`, and the password as `SPHYGMO_MQTT_PASSWORD` under
+`EnvironmentVariables`. The agent file then holds the password in plain text; keep it
+readable by you only (`chmod 600`).
 `PYTHONUNBUFFERED` makes each reading show up in the log right away; Python otherwise
 buffers output that goes to a file.
 

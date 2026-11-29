@@ -14,6 +14,8 @@ from .model import Measurement
 from .sinks.jsonl import JsonlSink
 from .trust import TrustStore, default_path
 
+log = logging.getLogger("sphygmo")
+
 
 def probe_main(argv: list[str]) -> None:
     from .probe import run
@@ -47,6 +49,9 @@ def main() -> None:
                     help="accept devices that ask to pair and remember them; without it only paired devices are served")
     ap.add_argument("--devices", type=Path, default=default_path(),
                     help="paired devices file (default: %(default)s)")
+    ap.add_argument("--mqtt", metavar="URL",
+                    help="also publish to this MQTT broker with Home Assistant discovery, "
+                         "e.g. mqtt://sphygmo@broker:1883; password from $SPHYGMO_MQTT_PASSWORD")
     ap.add_argument("-v", "--verbose", action="store_true", help="log every packet")
     a = ap.parse_args()
 
@@ -55,9 +60,18 @@ def main() -> None:
     logging.getLogger("bleak").setLevel(logging.WARNING)
 
     sink = JsonlSink(a.jsonl)
+    mqtt = None
+    if a.mqtt:
+        from .sinks.mqtt import MqttSink
+        mqtt = MqttSink(a.mqtt)
 
     async def emit(m: Measurement) -> None:
         await sink.write(m)
+        if mqtt:
+            try:
+                await mqtt.write(m)
+            except Exception:
+                log.exception("MQTT publish failed; the reading is in the file")
         print(f"{m.measured_at}  user {m.user}  {m.systolic}/{m.diastolic} {m.unit}  pulse {m.pulse}", flush=True)
 
     drivers = [Transtek7809(

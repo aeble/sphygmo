@@ -8,9 +8,10 @@ file, ready for Home Assistant, FHIR or Apple Health.
 sphygmo has two halves:
 
 - **Drivers** speak a device protocol and turn packets into a common `Measurement`.
-- **Sinks** store or export measurements. Today there is one: a JSON Lines file.
+- **Sinks** store or export measurements: a JSON Lines file, and MQTT with Home Assistant
+  discovery.
 
-Planned next: sinks for Home Assistant, FHIR and Apple Health (via an iOS shortcut).
+Planned next: sinks for FHIR and Apple Health (via an iOS shortcut).
 
 ## Devices
 
@@ -57,6 +58,9 @@ table above have the details. For example:
 - With the standard Blood Pressure Service, the Bluetooth stack acknowledges a reading before
   sphygmo stores it. Many of these monitors resend their whole memory on each connection;
   sphygmo skips readings it has already stored.
+
+To see readings in Home Assistant, install `sphygmo[mqtt]` and add `--mqtt`; see
+[docs/home-assistant.md](https://github.com/aeble/sphygmo/blob/main/docs/home-assistant.md).
 
 Pair each device once:
 
