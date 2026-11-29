@@ -17,12 +17,10 @@ macOS asks on the first scan.
 A per-user LaunchAgent starts sphygmo at login and restarts it if it exits. It has to be an
 agent in your login session; a system-wide LaunchDaemon gets no Bluetooth access.
 
-> [!WARNING]
-> Untested. In a terminal, macOS attributes Bluetooth access to the terminal app. Under
-> launchd the Python process is on its own, and a plain Python binary has no
-> `NSBluetoothAlwaysUsageDescription` in an `Info.plist`. Depending on the macOS version this
-> may bring up a permission prompt, fail silently, or crash on the first scan. Check the log
-> after the first start, and please report what you see in an issue.
+Tested on macOS 27 with Homebrew Python 3.15 and a visomat cardiovision. Loading the agent
+brings up two notices: one that sphygmo may run in the background (manage it under System
+Settings, General, Login Items & Extensions), and a Bluetooth permission prompt, which you
+have to allow. If your setup behaves differently, please report it in an issue.
 
 This writes the agent file. `launchd` does not expand `~` or `$HOME`, so the shell fills in
 the absolute paths:
@@ -41,6 +39,10 @@ cat > ~/Library/LaunchAgents/io.github.aeble.sphygmo.plist <<PLIST
     <string>--jsonl</string>
     <string>$HOME/measurements.jsonl</string>
   </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PYTHONUNBUFFERED</key><string>1</string>
+  </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>StandardOutPath</key><string>$HOME/Library/Logs/sphygmo.log</string>
@@ -54,6 +56,8 @@ PLIST
 `uv tool install sphygmo`. To run a checkout instead, put the path to its
 `.venv/bin/sphygmo` there and run `uv sync` in the checkout first. Pair your device in a
 terminal with `sphygmo --pair` before you load the agent; the agent runs without `--pair`.
+`PYTHONUNBUFFERED` makes each reading show up in the log right away; Python otherwise
+buffers output that goes to a file.
 
 Load it, check that it runs, and follow the log:
 
@@ -79,7 +83,8 @@ rm ~/Library/LaunchAgents/io.github.aeble.sphygmo.plist
 
 ## If Bluetooth fails under launchd
 
-Two ways out, neither written yet:
+If the permission prompt does not appear, or the log shows Bluetooth errors, there are two
+ways out, neither written yet:
 
 - Wrap sphygmo in a small `.app` bundle whose `Info.plist` carries
   `NSBluetoothAlwaysUsageDescription`, and start it as a login item.
