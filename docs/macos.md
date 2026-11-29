@@ -56,10 +56,22 @@ PLIST
 `uv tool install sphygmo`. To run a checkout instead, put the path to its
 `.venv/bin/sphygmo` there and run `uv sync` in the checkout first. Pair your device in a
 terminal with `sphygmo --pair` before you load the agent; the agent runs without `--pair`.
-For Home Assistant, add `--mqtt` and its URL as two more `<string>` lines under
-`ProgramArguments`, and the password as `SPHYGMO_MQTT_PASSWORD` under
-`EnvironmentVariables`. The agent file then holds the password in plain text; keep it
-readable by you only (`chmod 600`).
+For [Home Assistant](home-assistant.md), keep the broker password in the login keychain
+rather than in the agent file. Store it once; `-w` as the last option asks for it, so it
+stays out of the shell history:
+
+```bash
+security add-generic-password -a sphygmo -s sphygmo-mqtt -T /usr/bin/security -w
+```
+
+Then let a shell fetch it at start, by replacing `ProgramArguments` in the file written
+above (adjust the broker URL):
+
+```bash
+plutil -replace ProgramArguments -json "[\"/bin/sh\", \"-c\", \"SPHYGMO_MQTT_PASSWORD=\$(/usr/bin/security find-generic-password -s sphygmo-mqtt -w) exec $(command -v sphygmo) --jsonl $HOME/measurements.jsonl --mqtt mqtt://sphygmo@broker:1883\"]" ~/Library/LaunchAgents/io.github.aeble.sphygmo.plist
+```
+
+The login keychain is unlocked once you are logged in, so this also works after a restart.
 `PYTHONUNBUFFERED` makes each reading show up in the log right away; Python otherwise
 buffers output that goes to a file.
 

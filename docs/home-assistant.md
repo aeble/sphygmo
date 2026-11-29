@@ -6,6 +6,10 @@ export SPHYGMO_MQTT_PASSWORD=...
 sphygmo --jsonl ~/measurements.jsonl --mqtt mqtt://sphygmo@broker:1883
 ```
 
+Tested with the Mosquitto add-on of Home Assistant, where a plain Home Assistant user
+(local network only, no admin) works as the broker account. On macOS the password can come
+from the keychain; see [macos.md](macos.md).
+
 Use `mqtts://` for TLS (default port 8883). The JSONL file stays the record: sphygmo writes
 it first, and a broker that is down only delays the MQTT side. The client reconnects on its
 own.
